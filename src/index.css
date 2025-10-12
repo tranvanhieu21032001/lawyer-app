@@ -12,13 +12,21 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  body {
-    @apply min-h-screen bg-slate-50;
-  }
+body {
+  @apply min-h-screen bg-slate-50;
+  overflow-x: auto; /* ✅ Chặn tràn ngang toàn trang */
+  overflow-y: auto;   /* ✅ Cho phép cuộn dọc bình thường */
+  width: 100%;        /* ✅ Không dùng 100vw */
+  position: relative;
+}
 
-  #root {
-    @apply min-h-screen;
-  }
+#root {
+  @apply min-h-screen;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 
   a {
     @apply text-primary-600 transition-colors duration-150;

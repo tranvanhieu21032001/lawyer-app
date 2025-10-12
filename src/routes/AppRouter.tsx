@@ -8,6 +8,7 @@ import { CasesPage } from '../pages/cases/CasesPage';
 import { DocumentsPage } from '../pages/documents/DocumentsPage';
 import { ClientsPage } from '../pages/clients/ClientsPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
+import { CreateCasePage } from '../pages/cases/CreateCasePage';
 
 function ProtectedRoutes() {
   const location = useLocation();
@@ -32,6 +33,7 @@ export function AppRouter() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="cases" element={<CasesPage />} />
+        <Route path="cases/new" element={<CreateCasePage />} /> 
         <Route path="documents" element={<DocumentsPage />} />
         <Route path="clients" element={<ClientsPage />} />
         <Route path="settings" element={<SettingsPage />} />
