@@ -1,4 +1,5 @@
 import { StatCard } from '../../components/common/StatCard';
+import { QuickUploadCard } from '../../components/upload/QuickUploadCard';
 
 const upcomingEvents = [
   {
@@ -79,6 +80,9 @@ export function DashboardPage() {
           ))}
         </div>
       </section>
+       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <QuickUploadCard />
+       </section>
     </div>
   );
 }

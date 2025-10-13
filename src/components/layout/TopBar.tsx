@@ -3,6 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { selectCurrentUser } from '../../features/auth/authSelectors';
 import { logout } from '../../features/auth/authSlice';
+import { ReactSVG } from 'react-svg';
+import icSearch from '../../assets/icons/common/search.svg';
+import icSun from '../../assets/icons/common/sun.svg';
+import icMoon from '../../assets/icons/common/moon.svg';
+import icNotifications from '../../assets/icons/common/notifications.svg';
 
 type TopBarProps = {
   onToggleSidebar: () => void;
@@ -15,6 +20,7 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
   const user = useAppSelector(selectCurrentUser);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const [isDarkTheme, setDarkTheme] = useState(false)
 
   const pageTitle = useMemo(() => {
     if (location.pathname === '/') return 'Dashboard';
@@ -89,22 +95,31 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
           </svg>
           <span className="sr-only">Toggle navigation</span>
         </button>
+        <div className="relative w-60 md:w-96 text-gray-600">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+            <ReactSVG src={icSearch} />
+          </div>
 
-        <div>
-          <h2 className="text-base font-semibold text-slate-900 sm:text-lg">{pageTitle}</h2>
-          <p className="hidden text-sm text-slate-500 sm:block">
-            Stay on top of your firm&apos;s performance and day-to-day progress.
-          </p>
+          <input
+            type="search"
+            name="search"
+            id="search"
+            className="block w-full rounded-md border-0 py-2 h-10 pl-10 outline-none text-gray-700 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-1 focus:ring-inset focus:ring-indigo-600 sm:text-sm"
+            placeholder={`Search ${pageTitle.toLowerCase()}...`}
+          />
         </div>
       </div>
 
       <div className="flex items-center gap-4">
-        <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-500 shadow-sm md:flex">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          Sync data
+        <div onClick={()=> setDarkTheme(!isDarkTheme)} className="hidden items-center gap-2 rounded-full bg-white p-2 text-sm text-slate-500 shadow-sm md:flex">
+          {isDarkTheme ? <ReactSVG src={icMoon}/> : <ReactSVG src={icSun}/>}
+        </div>
+          <div className="hidden items-center gap-2 rounded-full bg-white p-2 text-sm text-slate-500 shadow-sm md:flex relative">
+             <span className="h-2 w-2 rounded-full bg-red-500 absolute top-1 right-1" />
+          <ReactSVG src={icNotifications}/>
         </div>
         <div className="relative flex items-center gap-3" ref={menuRef}>
-          <div className="text-right">
+          <div className="hidden lg:block text-right">
             <p className="text-sm font-medium text-slate-700">{user?.name ?? 'Anonymous'}</p>
             <p className="text-xs text-slate-500">{user?.role ?? 'Guest'}</p>
           </div>
