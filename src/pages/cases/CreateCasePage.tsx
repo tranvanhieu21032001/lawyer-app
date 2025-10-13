@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { QuickUploadCard } from "../../components/upload/QuickUploadCard";
 
 export function CreateCasePage() {
-    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<"details" | "upload">("details");
 
     return (

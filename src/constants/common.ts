@@ -1,4 +1,22 @@
-export const clientsData = [
+export const statusColors = {
+  Active: "bg-green-50 text-green-600",
+  Completed: "bg-slate-100 text-slate-600",
+  Pending: "bg-yellow-50 text-yellow-600",
+} as const;
+
+export type ClientStatus = keyof typeof statusColors;
+
+export type ClientRecord = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  cases: string;
+  status: ClientStatus;
+  lastActivity: string;
+};
+
+export const clientsData: ClientRecord[] = [
   {
     id: "client-001",
     name: "John Smith",
@@ -63,12 +81,6 @@ export const clientsData = [
     lastActivity: "Just now",
   },
 ];
-
-export const statusColors = {
-  Active: "bg-green-50 text-green-600",
-  Completed: "bg-slate-100 text-slate-600",
-  Pending: "bg-yellow-50 text-yellow-600",
-};
 
 export const recentActivity = [
   { name: "John Smith", action: "Uploaded new financial documents", time: "2 days ago" },

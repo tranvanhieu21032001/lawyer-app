@@ -1,10 +1,20 @@
-import { Button } from "../../components/button/Button";
 import { useState } from "react";
-import { SelectFilter } from "../../components/select/SelectFilter";
 import { useNavigate } from "react-router-dom";
+import { Button } from "../../components/button/Button";
+import { SelectFilter } from "../../components/select/SelectFilter";
 
+type CaseStatus = "Completed" | "Issues Detected" | "In Progress" | "Pending";
 
-const casesData = [
+type CaseRecord = {
+  id: string;
+  caseName: string;
+  client: string;
+  created: string;
+  status: CaseStatus;
+  issues: string;
+};
+
+const casesData: CaseRecord[] = [
   { id: "001", caseName: "Smith v. Smith", client: "John Smith", created: "May 1, 2023", status: "Completed", issues: "None" },
   { id: "002", caseName: "Johnson Divorce", client: "Sarah Johnson", created: "May 5, 2023", status: "Issues Detected", issues: "3 issues" },
   { id: "003", caseName: "Williams Financial Review", client: "Robert Williams", created: "May 10, 2023", status: "In Progress", issues: "None" },
@@ -14,15 +24,18 @@ const casesData = [
   { id: "007", caseName: "Taylor Financial Analysis", client: "Jennifer Taylor", created: "June 1, 2023", status: "Pending", issues: "None" },
 ];
 
-const statusColors = {
+const statusColors: Record<CaseStatus, string> = {
   Completed: "bg-green-50 text-green-600",
   "Issues Detected": "bg-red-50 text-red-600",
   "In Progress": "bg-yellow-50 text-yellow-600",
   Pending: "bg-gray-50 text-gray-600",
 };
 
+const CASE_FILTERS = ["All", "Active", "Flagged", "Completed"] as const;
+type CaseFilter = (typeof CASE_FILTERS)[number];
+
 export function CasesPage() {
-  const [filter, setFilter] = useState("All");
+  const [filter, setFilter] = useState<CaseFilter>("All");
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
 
@@ -30,15 +43,20 @@ export function CasesPage() {
     const matchSearch =
       c.caseName.toLowerCase().includes(search.toLowerCase()) ||
       c.client.toLowerCase().includes(search.toLowerCase());
-    const matchFilter =
-      filter === "All"
-        ? true
-        : c.status === filter ||
-          (filter === "Flagged" && c.status === "Issues Detected");
+    const matchFilter = (() => {
+      if (filter === "All") {
+        return true;
+      }
+      if (filter === "Flagged") {
+        return c.status === "Issues Detected";
+      }
+      if (filter === "Active") {
+        return c.status === "In Progress";
+      }
+      return c.status === filter;
+    })();
     return matchSearch && matchFilter;
   });
-
-  const tabOptions = ["All", "Active", "Flagged", "Completed"];
 
   return (
     <div className="space-y-6">
@@ -62,15 +80,15 @@ export function CasesPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <SelectFilter
-          options={tabOptions}
+          options={CASE_FILTERS}
           value={filter}
-          onChange={setFilter}
+          onChange={(next) => setFilter(next as CaseFilter)}
         />
       </div>
 
       {/* 🟦 Tab Filter */}
       <div className="flex gap-2 border-b border-slate-200 mb-4">
-        {tabOptions.map((option) => (
+        {CASE_FILTERS.map((option) => (
           <button
             key={option}
             onClick={() => setFilter(option)}

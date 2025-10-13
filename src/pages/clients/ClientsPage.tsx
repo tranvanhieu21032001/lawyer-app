@@ -3,13 +3,15 @@ import { SelectFilter } from "../../components/select/SelectFilter";
 import { AddClientModal } from "../../components/modals/AddClientModal";
 import {
   clientsData,
-  recentActivity,
-  reminders,
   statusColors,
+  type ClientStatus,
 } from "../../constants/common";
 
+const CLIENT_FILTERS = ["All", "Active", "Completed", "Pending"] as const;
+type ClientFilter = (typeof CLIENT_FILTERS)[number];
+
 export function ClientsPage() {
-  const [filter, setFilter] = useState("All");
+  const [filter, setFilter] = useState<ClientFilter>("All");
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [clients, setClients] = useState(clientsData);
@@ -23,8 +25,14 @@ export function ClientsPage() {
     return matchSearch && matchFilter;
   });
 
-  const handleAddClient = (newClient: any) => {
+  const handleAddClient = (newClient: {
+    name: string;
+    email: string;
+    phone: string;
+    address: string;
+  }) => {
     const id = `client-${clients.length + 1}`;
+    const defaultStatus: ClientStatus = "Active";
     setClients([
       ...clients,
       {
@@ -32,15 +40,12 @@ export function ClientsPage() {
         name: newClient.name,
         email: newClient.email,
         phone: newClient.phone,
-        status: "Active",
+        status: defaultStatus,
         cases: "0 cases",
         lastActivity: "Just now",
       },
     ]);
   };
-
-  const tabOptions = ["All", "Active", "Completed", "Pending"];
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -69,15 +74,15 @@ export function ClientsPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <SelectFilter
-          options={tabOptions}
+          options={CLIENT_FILTERS}
           value={filter}
-          onChange={setFilter}
+          onChange={(next) => setFilter(next as ClientFilter)}
         />
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-slate-200 mb-4">
-        {tabOptions.map((option) => (
+        {CLIENT_FILTERS.map((option) => (
           <button
             key={option}
             onClick={() => setFilter(option)}

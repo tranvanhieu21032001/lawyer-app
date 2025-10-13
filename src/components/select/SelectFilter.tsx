@@ -3,7 +3,7 @@ import { ReactSVG } from 'react-svg';
 import icArrow from '../../assets/icons/common/arrowDown.svg';
 
 interface SelectFilterProps {
-  options: string[];
+  options: readonly string[];
   value: string;
   onChange: (value: string) => void;
   className?: string;

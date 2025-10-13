@@ -105,7 +105,7 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
             name="search"
             id="search"
             className="block w-full rounded-md border-0 py-2 h-10 pl-10 outline-none text-gray-700 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-1 focus:ring-inset focus:ring-indigo-600 sm:text-sm"
-            placeholder="Search..."
+            placeholder={`Search ${pageTitle.toLowerCase()}...`}
           />
         </div>
       </div>
