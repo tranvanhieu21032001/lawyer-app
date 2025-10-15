@@ -110,3 +110,23 @@ export const reminders = [
     color: "text-blue-500",
   },
 ];
+ 
+export type CaseStatus = "Completed" | "Issues Detected" | "In Progress" | "Pending";
+type CaseRecord = {
+  id: string;
+  caseName: string;
+  client: string;
+  created: string;
+  status: CaseStatus;
+  issues: string;
+};
+
+ export const casesData: CaseRecord[] = [
+  { id: "001", caseName: "Smith v. Smith", client: "John Smith", created: "May 1, 2023", status: "Completed", issues: "None" },
+  { id: "002", caseName: "Johnson Divorce", client: "Sarah Johnson", created: "May 5, 2023", status: "Issues Detected", issues: "3 issues" },
+  { id: "003", caseName: "Williams Financial Review", client: "Robert Williams", created: "May 10, 2023", status: "In Progress", issues: "None" },
+  { id: "004", caseName: "Davis Asset Analysis", client: "Emily Davis", created: "May 15, 2023", status: "Completed", issues: "None" },
+  { id: "005", caseName: "Miller Divorce", client: "James Miller", created: "May 20, 2023", status: "Issues Detected", issues: "2 issues" },
+  { id: "006", caseName: "Wilson v. Wilson", client: "Michael Wilson", created: "May 25, 2023", status: "In Progress", issues: "None" },
+  { id: "007", caseName: "Taylor Financial Analysis", client: "Jennifer Taylor", created: "June 1, 2023", status: "Pending", issues: "None" },
+];
