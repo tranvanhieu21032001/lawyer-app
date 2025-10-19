@@ -1,5 +1,3 @@
-import React from 'react'
-
 const AuditTrail = () => {
     return (
         <div className="bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
@@ -11,7 +9,7 @@ const AuditTrail = () => {
                 </div>
             </div>
         </div>
-    )
-}
+    );
+};
 
-export default AuditTrail
+export default AuditTrail;

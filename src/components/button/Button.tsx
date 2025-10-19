@@ -3,7 +3,7 @@ import { type ReactNode, type ButtonHTMLAttributes } from 'react';
 import icLoading from '../../assets/icons/common/loading.svg';
 import { ReactSVG } from 'react-svg';
 
-type ButtonVariant = 'primary' | 'default' | 'danger';
+type ButtonVariant = 'primary' | 'default' | 'danger' | 'secondary';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
@@ -33,6 +33,8 @@ export function Button({
       'bg-transparent text-slate-700 border border-slate-300 hover:bg-slate-100 focus-visible:ring-slate-400',
     danger:
       'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500',
+    secondary:
+      'bg-white text-primary-700 border border-primary-100 hover:bg-primary-50 focus-visible:ring-primary-400',
   };
 
   return (

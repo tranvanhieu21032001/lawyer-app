@@ -1,12 +1,27 @@
-import React from 'react';
+import { type ReactNode } from 'react';
 
-const IssueCard = ({ title, severity, color, children }) => {
-    const severityClasses = {
-        'High Severity': { text: 'text-red-700', bg: 'bg-red-50', border: 'border-red-400' },
-        'Medium Severity': { text: 'text-yellow-700', bg: 'bg-yellow-50', border: 'border-yellow-400' },
-    };
-    
-    const { text, bg, border } = severityClasses[severity] || { text: 'text-gray-700', bg: 'bg-gray-50', border: 'border-gray-400' };
+type SeverityLevel = 'High Severity' | 'Medium Severity';
+
+interface IssueCardProps {
+    title: string;
+    severity: SeverityLevel | string;
+    children: ReactNode;
+}
+
+const SEVERITY_CLASSES: Record<SeverityLevel, { text: string; bg: string; border: string }> = {
+    'High Severity': { text: 'text-red-700', bg: 'bg-red-50', border: 'border-red-400' },
+    'Medium Severity': { text: 'text-yellow-700', bg: 'bg-yellow-50', border: 'border-yellow-400' },
+};
+
+const isKnownSeverity = (value: string): value is SeverityLevel =>
+    Object.prototype.hasOwnProperty.call(SEVERITY_CLASSES, value);
+
+const IssueCard = ({ title, severity, children }: IssueCardProps) => {
+    const severityClass =
+        typeof severity === 'string' && isKnownSeverity(severity)
+            ? SEVERITY_CLASSES[severity as SeverityLevel]
+            : { text: 'text-gray-700', bg: 'bg-gray-50', border: 'border-gray-400' };
+    const { text, bg, border } = severityClass;
 
     return (
         <div className={`p-4 border-l-4 ${border} ${bg} rounded-md shadow-sm mb-6`}>

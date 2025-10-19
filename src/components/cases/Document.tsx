@@ -1,7 +1,18 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../button/Button';
 
-const documentsData = [
+type DocumentStatus = 'Processed' | 'Analyzing' | 'Pending';
+
+interface CaseDocument {
+  id: number;
+  name: string;
+  type: string;
+  date: string;
+  status: DocumentStatus;
+  size: string;
+}
+
+const documentsData: CaseDocument[] = [
   { id: 1, name: 'Net Worth Statement.pdf', type: 'Financial Statement', date: 'May 1, 2023', status: 'Processed', size: '2.4 MB' },
   { id: 2, name: 'Chase Bank Statement - Jan 2023.pdf', type: 'Bank Statement', date: 'May 2, 2023', status: 'Processed', size: '1.8 MB' },
   { id: 3, name: 'Chase Bank Statement - Feb 2023.pdf', type: 'Bank Statement', date: 'May 2, 2023', status: 'Processed', size: '1.7 MB' },
@@ -10,7 +21,7 @@ const documentsData = [
   { id: 6, name: 'Credit Card Statement.pdf', type: 'Credit Card', date: 'May 4, 2023', status: 'Pending', size: '0.9 MB' },
 ];
 
-const statusColors = {
+const statusColors: Record<DocumentStatus, string> = {
   Processed: 'bg-green-100 text-green-700',
   Analyzing: 'bg-blue-100 text-blue-700',
   Pending: 'bg-gray-100 text-gray-700',
@@ -24,10 +35,10 @@ const tabOptions = [
 ];
 
 const Document = () => {
-  const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState('all');
+  const [search, setSearch] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<string>('all');
 
-  const filteredDocuments = documentsData.filter(doc => {
+  const filteredDocuments = documentsData.filter((doc) => {
     const matchesSearch = doc.name.toLowerCase().includes(search.toLowerCase());
 
     // logic tab
