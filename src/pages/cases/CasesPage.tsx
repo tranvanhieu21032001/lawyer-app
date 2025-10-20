@@ -139,7 +139,7 @@ export function CasesPage() {
                 >
                   {c.issues}
                 </td>
-                <td className="px-4 py-3 text-blue-600 font-medium cursor-pointer whitespace-nowrap">
+                <td className="px-4 py-3 text-blue-600 font-medium cursor-pointer whitespace-nowrap" onClick={() => navigate(`/cases/${c.id}`)}>
                   View Details
                 </td>
               </tr>
