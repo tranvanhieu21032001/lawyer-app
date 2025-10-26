@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface AddClientModalProps {
   open: boolean;
@@ -8,7 +8,7 @@ interface AddClientModalProps {
     email: string;
     phone: string;
     address: string;
-  }) => void;
+  }) => Promise<void>;
 }
 
 export function AddClientModal({ open, onClose, onAdd }: AddClientModalProps) {
@@ -18,13 +18,70 @@ export function AddClientModal({ open, onClose, onAdd }: AddClientModalProps) {
     phone: "",
     address: "",
   });
+  const [isSubmitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const resetForm = () => {
+    setForm({
+      name: "",
+      email: "",
+      phone: "",
+      address: "",
+    });
+  };
+
+  useEffect(() => {
+    if (!open) {
+      resetForm();
+      setSubmitting(false);
+      setError(null);
+    }
+  }, [open]);
 
   if (!open) return null;
 
-  const handleSubmit = () => {
-    if (!form.name.trim()) return;
-    onAdd(form);
-    onClose();
+  const handleSubmit = async () => {
+    const trimmedName = form.name.trim();
+    const trimmedEmail = form.email.trim();
+
+    if (!trimmedName) {
+      setError("Please enter the client name.");
+      return;
+    }
+
+    if (!trimmedEmail) {
+      setError("Please enter the client email.");
+      return;
+    }
+
+    const emailPattern =
+      // eslint-disable-next-line no-useless-escape
+      /^[\w.!#$%&'*+/=?^`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+
+    if (!emailPattern.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError(null);
+      await onAdd({
+        ...form,
+        name: trimmedName,
+        email: trimmedEmail
+      });
+      resetForm();
+      onClose();
+    } catch (submissionError) {
+      const message =
+        submissionError instanceof Error
+          ? submissionError.message
+          : "Failed to create client";
+      setError(message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -56,6 +113,7 @@ export function AddClientModal({ open, onClose, onAdd }: AddClientModalProps) {
               className="w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none outline-none"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
             />
           </div>
           <div>
@@ -66,6 +124,7 @@ export function AddClientModal({ open, onClose, onAdd }: AddClientModalProps) {
               className="w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none outline-none"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
             />
           </div>
           <div>
@@ -90,6 +149,12 @@ export function AddClientModal({ open, onClose, onAdd }: AddClientModalProps) {
           </div>
         </div>
 
+        {error ? (
+          <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+            {error}
+          </p>
+        ) : null}
+
         {/* Actions */}
         <div className="mt-6 flex justify-end gap-2">
           <button
@@ -101,8 +166,9 @@ export function AddClientModal({ open, onClose, onAdd }: AddClientModalProps) {
           <button
             onClick={handleSubmit}
             className="px-4 py-2 text-sm rounded-md bg-slate-900 text-white hover:bg-slate-800"
+            disabled={isSubmitting}
           >
-            Add Client
+            {isSubmitting ? "Adding..." : "Add Client"}
           </button>
         </div>
       </div>

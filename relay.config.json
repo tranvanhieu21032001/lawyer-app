@@ -1,0 +1,7 @@
+{
+  "language": "typescript",
+  "schema": "./src/schema.gql",
+  "src": "./src",
+  "artifactDirectory": "./src/__generated__",
+  "eagerEsModules": true
+}

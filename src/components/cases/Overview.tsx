@@ -1,4 +1,27 @@
-const Overview = () => {
+import type { CaseDetailsQuery } from "../../__generated__/CaseDetailsQuery.graphql";
+
+type CaseDetailsData = Extract<
+  CaseDetailsQuery["response"]["node"],
+  { readonly __typename: "Case" }
+>;
+
+type OverviewProps = {
+  caseInfo: CaseDetailsData;
+  documentsCount: number;
+};
+
+const formatDate = (value?: string | null) => {
+  if (!value) {
+    return "—";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+  return date.toLocaleDateString();
+};
+
+const Overview = ({ caseInfo, documentsCount }: OverviewProps) => {
   return (
     <div className="space-y-6">
       {/* Case Summary */}
@@ -9,18 +32,24 @@ const Overview = () => {
         <div className="grid grid-cols-3 gap-4 mb-6">
           <div>
             <p className="text-gray-500 text-sm">Client</p>
-            <p className="font-medium">Sarah Johnson</p>
-            <p className="text-gray-400 text-xs">Filed: May 1, 2023</p>
+            <p className="font-medium">{caseInfo.client?.name ?? "—"}</p>
+            <p className="text-gray-400 text-xs">
+              Filed: {formatDate(caseInfo.filingDate)}
+            </p>
           </div>
           <div>
             <p className="text-gray-500 text-sm">Status</p>
-            <p className="font-medium text-red-600">Issues Detected</p>
-            <p className="text-gray-400 text-xs">Last updated: 2 days ago</p>
+            <p className="font-medium text-blue-600">{caseInfo.status ?? "Pending"}</p>
+            <p className="text-gray-400 text-xs">
+              Last updated: {formatDate(caseInfo.updatedAt)}
+            </p>
           </div>
           <div>
             <p className="text-gray-500 text-sm">Documents</p>
-            <p className="font-medium">12 documents uploaded</p>
-            <p className="text-gray-400 text-xs">3 pending analysis</p>
+            <p className="font-medium">{documentsCount} document(s) uploaded</p>
+            <p className="text-gray-400 text-xs text-ellipsis">
+              Case code: {caseInfo.caseCode ?? "—"}
+            </p>
           </div>
         </div>
 

@@ -1,12 +1,77 @@
-import { useState, type JSX } from "react";
+import { useMemo, useState, type JSX } from "react";
 import { useParams } from "react-router-dom";
-import { casesData } from "../../constants/common";
+import { graphql, useLazyLoadQuery } from "react-relay";
 import Overview from "../../components/cases/Overview";
 import { Button } from "../../components/button/Button";
 import Document from "../../components/cases/Document";
 import Financial from "../../components/cases/Financial";
 import FlaggedIssues from "../../components/cases/FlaggedIssues";
 import AuditTrail from "../../components/cases/AuditTrail";
+import type { CaseDetailsQuery } from "../../__generated__/CaseDetailsQuery.graphql";
+
+const CASE_DETAILS_QUERY = graphql`
+  query CaseDetailsQuery($id: ID!) {
+    node(id: $id) {
+      ... on Case {
+        __typename
+        id
+        caseCode
+        createdAt
+        filingDate
+        jurisdiction
+        name
+        notes
+        opposingParty
+        status
+        updatedAt
+        client {
+          id
+          name
+          email
+          phone
+          address
+          status
+          createdAt
+          updatedAt
+        }
+        documents {
+          id
+          fileName
+          fileExtension
+          type
+          status
+          size
+          mimeType
+          key
+          uploadedBy {
+            id
+            firstName
+            lastName
+          }
+          caseId
+          createdAt
+          updatedAt
+        }
+      }
+    }
+  }
+`;
+
+type CaseDetailsData = Extract<
+  CaseDetailsQuery["response"]["node"],
+  { readonly __typename: "Case" }
+>;
+
+const formatDate = (value?: string | null) => {
+  if (!value) {
+    return "—";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+  return date.toLocaleString();
+};
 
 type CaseTabId =
   | "overview"
@@ -18,8 +83,41 @@ type CaseTabId =
 const CaseDetails = () => {
   const { caseId } = useParams<{ caseId: string }>();
   const [activeTab, setActiveTab] = useState<CaseTabId>("overview");
+  if (!caseId) {
+    return (
+      <div className="p-6 text-sm text-rose-600">Missing case identifier.</div>
+    );
+  }
 
-  const caseInfo = caseId ? casesData.find((c) => c.id === caseId) : undefined;
+  const data = useLazyLoadQuery<CaseDetailsQuery>(
+    CASE_DETAILS_QUERY,
+    { id: caseId },
+    {
+      fetchPolicy: "store-and-network",
+    }
+  );
+
+  const caseInfo: CaseDetailsData | null = useMemo(() => {
+    if (!data?.node || data.node.__typename !== "Case") {
+      return null;
+    }
+    return data.node;
+  }, [data]);
+
+  const documents = useMemo(
+    () =>
+      caseInfo?.documents
+        ?.filter((doc): doc is NonNullable<typeof doc> => Boolean(doc))
+        .map((doc) => ({
+          id: doc.id,
+          fileName: doc.fileName,
+          type: doc.type,
+          status: doc.status,
+          size: doc.size,
+          createdAt: doc.createdAt,
+        })) ?? [],
+    [caseInfo?.documents]
+  );
 
   const tabs: Array<{ id: CaseTabId; label: string }> = [
     { id: "overview", label: "Overview" },
@@ -32,9 +130,11 @@ const CaseDetails = () => {
   const renderContent = (): JSX.Element | null => {
     switch (activeTab) {
       case "overview":
-        return <Overview />;
+        return caseInfo ? (
+          <Overview caseInfo={caseInfo} documentsCount={documents.length} />
+        ) : null;
       case "documents":
-        return <Document />;
+        return <Document documents={documents} />;
       case "financialAnalysis":
         return <Financial />;
       case "flaggedIssues":
@@ -56,16 +156,26 @@ const CaseDetails = () => {
       <section className="bg-white p-6 rounded-2xl shadow-sm flex justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            {caseInfo.caseName}
-            {caseInfo.status !== "Completed" && (
-              <span className="bg-red-100 text-red-600 text-xs px-2 py-1 rounded-full">
-                {caseInfo.status}
-              </span>
-            )}
+            {caseInfo.name}
+            <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full uppercase tracking-wide">
+              {caseInfo.status ?? "Unknown"}
+            </span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Case ID: {`case-${caseInfo.id}`} • Created: {caseInfo.created}
+            Case Code: {caseInfo.caseCode ?? "—"} • Created:{" "}
+            {formatDate(caseInfo.createdAt)}
           </p>
+          <p className="text-xs text-slate-400">
+            Filing Date: {formatDate(caseInfo.filingDate)} • Updated:{" "}
+            {formatDate(caseInfo.updatedAt)}
+          </p>
+          {caseInfo.client ? (
+            <p className="mt-2 text-sm text-slate-600">
+              Client:{" "}
+              <span className="font-medium">{caseInfo.client.name}</span>{" "}
+              {caseInfo.client.email ? `• ${caseInfo.client.email}` : null}
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center gap-2 justify-end">
           <Button variant="default">Print</Button>

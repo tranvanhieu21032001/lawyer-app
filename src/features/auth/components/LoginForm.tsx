@@ -1,19 +1,19 @@
-import type { FormEvent } from 'react';
-import { useState } from 'react';
-import { login } from '../authSlice';
-import { selectAuthError, selectAuthStatus } from '../authSelectors';
-import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import type { FormEvent } from "react";
+import { useState } from "react";
+import { login } from "../authSlice";
+import { selectAuthError, selectAuthStatus } from "../authSelectors";
+import { useAppDispatch, useAppSelector } from "../../../app/hooks";
 
-const ADMIN_EMAIL_PLACEHOLDER = 'partner@lawfirm.com';
+const ADMIN_EMAIL_PLACEHOLDER = "admin@example.com";
 
 export function LoginForm() {
   const dispatch = useAppDispatch();
   const status = useAppSelector(selectAuthStatus);
   const error = useAppSelector(selectAuthError);
   const [email, setEmail] = useState(ADMIN_EMAIL_PLACEHOLDER);
-  const [password, setPassword] = useState('password123');
+  const [password, setPassword] = useState("demo123");
 
-  const isLoading = status === 'loading';
+  const isLoading = status === "loading";
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,7 +47,10 @@ export function LoginForm() {
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm font-medium text-slate-700" htmlFor="password">
+          <label
+            className="text-sm font-medium text-slate-700"
+            htmlFor="password"
+          >
             Password
           </label>
           <input
@@ -73,12 +76,13 @@ export function LoginForm() {
           type="submit"
           disabled={isLoading}
         >
-          {isLoading ? 'Authenticating...' : 'Sign in'}
+          {isLoading ? "Authenticating..." : "Sign in"}
         </button>
       </form>
 
       <p className="mt-8 text-xs text-slate-500">
-        Demo: use password <span className="font-semibold text-slate-700">password123</span> to sign
+        Demo: use password{" "}
+        <span className="font-semibold text-slate-700">demo123</span> to sign
         in.
       </p>
     </div>

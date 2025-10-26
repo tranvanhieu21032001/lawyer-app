@@ -1,23 +1,38 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../../app/hooks';
-import { selectCurrentUser } from '../../features/auth/authSelectors';
+import { graphql, useLazyLoadQuery } from 'react-relay';
+import { useAppDispatch } from '../../app/hooks';
 import { logout } from '../../features/auth/authSlice';
 import { ReactSVG } from 'react-svg';
 import icSearch from '../../assets/icons/common/search.svg';
 import icSun from '../../assets/icons/common/sun.svg';
 import icMoon from '../../assets/icons/common/moon.svg';
 import icNotifications from '../../assets/icons/common/notifications.svg';
+import type { TopBarUserQuery } from '../../__generated__/TopBarUserQuery.graphql';
 
 type TopBarProps = {
   onToggleSidebar: () => void;
 };
 
+const TOP_BAR_USER_QUERY = graphql`
+  query TopBarUserQuery {
+    me {
+      id
+      firstName
+      lastName
+      email
+      avatarUrl
+      role
+    }
+  }
+`;
+
 export function TopBar({ onToggleSidebar }: TopBarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const user = useAppSelector(selectCurrentUser);
+  const data = useLazyLoadQuery<TopBarUserQuery>(TOP_BAR_USER_QUERY, {});
+  const user = data.me;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [isDarkTheme, setDarkTheme] = useState(false)
@@ -68,11 +83,31 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
     navigate('/login', { replace: true });
   }, [dispatch, navigate]);
 
+  const displayName = useMemo(() => {
+    if (!user) {
+      return 'Anonymous';
+    }
+    const parts = [user.firstName, user.lastName].filter(Boolean);
+    if (parts.length) {
+      return parts.join(' ');
+    }
+    return user.email ?? 'Anonymous';
+  }, [user]);
+
   const initials = useMemo(() => {
-    if (!user?.name) return 'U';
-    const [first = '', second = ''] = user.name.split(' ');
-    return (first.charAt(0) + second.charAt(0)).toUpperCase().trim() || first.charAt(0).toUpperCase();
-  }, [user?.name]);
+    if (!user) {
+      return 'U';
+    }
+    const parts = [user.firstName, user.lastName].filter(Boolean);
+    if (parts.length) {
+      return parts
+        .map((part) => part?.charAt(0).toUpperCase() ?? '')
+        .join('')
+        .slice(0, 2) || 'U';
+    }
+    const emailInitial = user.email?.charAt(0);
+    return emailInitial ? emailInitial.toUpperCase() : 'U';
+  }, [user]);
 
   return (
     <header className="flex items-center justify-between border-b border-slate-200 bg-white/70 px-4 py-3 backdrop-blur sm:px-6 sm:py-4">
@@ -120,17 +155,25 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
         </div>
         <div className="relative flex items-center gap-3" ref={menuRef}>
           <div className="hidden lg:block text-right">
-            <p className="text-sm font-medium text-slate-700">{user?.name ?? 'Anonymous'}</p>
+            <p className="text-sm font-medium text-slate-700">{displayName}</p>
             <p className="text-xs text-slate-500">{user?.role ?? 'Guest'}</p>
           </div>
           <button
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-700 shadow-sm transition hover:bg-primary-200 focus:outline-none focus:ring-2 focus:ring-primary-200 focus:ring-offset-2"
+            className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-primary-100 text-sm font-semibold text-primary-700 shadow-sm transition hover:bg-primary-200 focus:outline-none focus:ring-2 focus:ring-primary-200 focus:ring-offset-2"
             type="button"
             onClick={() => setIsMenuOpen((prev) => !prev)}
             aria-haspopup="menu"
             aria-expanded={isMenuOpen}
           >
-            {initials}
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={`${displayName}'s avatar`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              initials
+            )}
           </button>
           {isMenuOpen ? (
             <div

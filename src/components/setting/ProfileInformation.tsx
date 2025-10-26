@@ -1,22 +1,191 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { graphql, useLazyLoadQuery } from "react-relay";
+import type { ProfileInformationQuery } from "../../__generated__/ProfileInformationQuery.graphql";
+import { commitUpdateProfile } from "../../features/users/mutations/updateProfileMutation";
+import { uploadAvatar } from "../../features/documents/api/uploadAvatar";
+import { useAppSelector } from "../../app/hooks";
+import { selectAccessToken } from "../../features/auth/authSelectors";
+
+const PROFILE_INFORMATION_QUERY = graphql`
+  query ProfileInformationQuery {
+    me {
+      id
+      avatarUrl
+      bio
+      email
+      firstName
+      jobTitle
+      lastName
+    }
+  }
+`;
+
+type FormState = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  jobTitle: string;
+  bio: string;
+  avatarUrl: string;
+};
+
+type FeedbackState =
+  | { type: "success"; message: string }
+  | { type: "error"; message: string }
+  | null;
+
 export function ProfileInformation() {
-  const [form, setForm] = useState({
-    firstName: "Jane",
-    lastName: "Doe",
-    email: "jane.doe@example.com",
-    jobTitle: "Divorce Attorney",
-    bio: "Experienced divorce attorney specializing in complex financial analysis and asset discovery.",
+  const data = useLazyLoadQuery<ProfileInformationQuery>(
+    PROFILE_INFORMATION_QUERY,
+    {},
+    { fetchPolicy: "store-and-network" }
+  );
+
+  const user = data.me;
+  const accessToken = useAppSelector(selectAccessToken);
+
+  const [form, setForm] = useState<FormState>({
+    firstName: user?.firstName ?? "",
+    lastName: user?.lastName ?? "",
+    email: user?.email ?? "",
+    jobTitle: user?.jobTitle ?? "",
+    bio: user?.bio ?? "",
+    avatarUrl: user?.avatarUrl ?? "",
   });
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [feedback, setFeedback] = useState<FeedbackState>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+    setForm({
+      firstName: user.firstName ?? "",
+      lastName: user.lastName ?? "",
+      email: user.email ?? "",
+      jobTitle: user.jobTitle ?? "",
+      bio: user.bio ?? "",
+      avatarUrl: user.avatarUrl ?? "",
+    });
+  }, [user]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setForm({ ...form, [name]: value });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleAvatarButtonClick = () => {
+    if (isUploadingAvatar) {
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  const handleAvatarFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    setFeedback(null);
+
+    try {
+      const { url } = await uploadAvatar({
+        file,
+        accessToken,
+      });
+
+      const updated = await commitUpdateProfile({
+        avatarUrl: url,
+      });
+
+      if (!updated) {
+        throw new Error("No user returned from updateProfile");
+      }
+
+      setForm({
+        firstName: updated.firstName ?? "",
+        lastName: updated.lastName ?? "",
+        email: updated.email ?? "",
+        jobTitle: updated.jobTitle ?? "",
+        bio: updated.bio ?? "",
+        avatarUrl: updated.avatarUrl ?? url ?? "",
+      });
+      setFeedback({
+        type: "success",
+        message: "Avatar updated successfully.",
+      });
+    } catch (error) {
+      console.error("Failed to upload avatar", error);
+      const message =
+        error instanceof Error ? error.message : "Could not upload avatar right now.";
+      setFeedback({
+        type: "error",
+        message,
+      });
+    } finally {
+      setIsUploadingAvatar(false);
+      event.target.value = "";
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Saved profile:", form);
-    alert("Changes saved!");
+    if (isSaving) {
+      return;
+    }
+
+    setIsSaving(true);
+    setFeedback(null);
+
+    try {
+      const email = form.email.trim();
+
+      if (!email) {
+        setFeedback({
+          type: "error",
+          message: "Email is required.",
+        });
+        return;
+      }
+
+      const updated = await commitUpdateProfile({
+        firstName: form.firstName.trim() || null,
+        lastName: form.lastName.trim() || null,
+        email,
+        jobTitle: form.jobTitle.trim() || null,
+        bio: form.bio.trim() || null,
+        avatarUrl: form.avatarUrl || null,
+      });
+
+      if (!updated) {
+        throw new Error("No user returned from updateProfile");
+      }
+
+      setForm({
+        firstName: updated.firstName ?? "",
+        lastName: updated.lastName ?? "",
+        email: updated.email ?? "",
+        jobTitle: updated.jobTitle ?? "",
+        bio: updated.bio ?? "",
+        avatarUrl: updated.avatarUrl ?? "",
+      });
+      setFeedback({
+        type: "success",
+        message: "Profile updated successfully.",
+      });
+    } catch (error) {
+      console.error("Failed to update profile", error);
+      setFeedback({
+        type: "error",
+        message: "Unable to save changes right now. Please try again.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -36,27 +205,44 @@ export function ProfileInformation() {
       <div className="flex gap-6 items-start">
         {/* Avatar Section */}
         <div className="flex flex-col items-center space-y-3">
-          <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8 text-slate-400"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5Z" />
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            </svg>
+          <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden">
+            {form.avatarUrl ? (
+              <img
+                src={form.avatarUrl}
+                alt="Profile avatar"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-8 w-8 text-slate-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5Z" />
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              </svg>
+            )}
           </div>
           <button
             type="button"
-            className="px-3 py-1.5 border rounded-md text-sm text-slate-700 hover:bg-slate-50"
+            onClick={handleAvatarButtonClick}
+            className="px-3 py-1.5 border rounded-md text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-70"
+            disabled={isUploadingAvatar}
           >
-            Change Avatar
+            {isUploadingAvatar ? "Uploading…" : "Change Avatar"}
           </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleAvatarFileChange}
+          />
         </div>
 
         {/* Info Fields */}
@@ -132,12 +318,25 @@ export function ProfileInformation() {
         </div>
       </div>
 
+      {feedback && (
+        <div
+          className={`mt-6 rounded-md border px-3 py-2 text-sm ${
+            feedback.type === "success"
+              ? "border-green-200 bg-green-50 text-green-700"
+              : "border-rose-200 bg-rose-50 text-rose-700"
+          }`}
+        >
+          {feedback.message}
+        </div>
+      )}
+
       <div className="flex justify-end mt-8">
         <button
           type="submit"
-          className="flex items-center gap-2 px-4 py-2 bg-black text-white rounded-md text-sm font-medium hover:bg-slate-800"
+          className="flex items-center gap-2 px-4 py-2 bg-black text-white rounded-md text-sm font-medium hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-70"
+          disabled={isSaving}
         >
-          Save Changes
+          {isSaving ? "Saving..." : "Save Changes"}
         </button>
       </div>
     </form>

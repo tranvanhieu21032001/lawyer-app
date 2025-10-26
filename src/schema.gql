@@ -1,0 +1,300 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+input AcceptInvitationInput {
+  email: String
+  firstName: String
+  lastName: String
+  password: String!
+  token: String!
+}
+
+type AuthPayload {
+  accessToken: String!
+  user: User!
+}
+
+type Case implements Node {
+  caseCode: String!
+  client: Client
+  createdAt: DateTime!
+  documents: [Document!]!
+  filingDate: DateTime!
+  id: ID!
+  jurisdiction: String!
+  name: String!
+  notes: String
+  opposingParty: String!
+  status: CaseStatus!
+  updatedAt: DateTime!
+}
+
+type CaseConnection {
+  edges: [CaseEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type CaseEdge {
+  cursor: String!
+  node: Case!
+}
+
+enum CaseStatus {
+  Completed
+  InProgress
+  IssuesDetected
+  Pending
+}
+
+input ChangePasswordInput {
+  currentPassword: String!
+  newPassword: String!
+}
+
+type Client implements Node {
+  address: String
+  createdAt: DateTime!
+  email: String
+  id: ID!
+  name: String!
+  phone: String
+  status: ClientStatus!
+  updatedAt: DateTime!
+}
+
+type ClientConnection {
+  edges: [ClientEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ClientEdge {
+  cursor: String!
+  node: Client!
+}
+
+enum ClientStatus {
+  Active
+  Completed
+  Pending
+}
+
+input CreateCaseInput {
+  caseCode: String!
+  clientId: String
+  clientName: String
+  documentIds: [ID!]
+  filingDate: String!
+  jurisdiction: String!
+  name: String!
+  notes: String
+  opposingParty: String!
+  status: CaseStatus
+}
+
+input CreateClientInput {
+  address: String
+  email: String
+  name: String!
+  phone: String
+  status: ClientStatus
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type Document implements Node {
+  caseId: ID
+  createdAt: DateTime!
+  fileExtension: String!
+  fileName: String!
+  id: ID!
+  key: String!
+  mimeType: String
+  size: Float
+  status: DocumentStatus!
+  type: DocumentType!
+  updatedAt: DateTime!
+  uploadedBy: User
+  url: String!
+}
+
+type DocumentConnection {
+  edges: [DocumentEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type DocumentEdge {
+  cursor: String!
+  node: Document!
+}
+
+enum DocumentStatus {
+  Analyzing
+  Pending
+  Processed
+}
+
+enum DocumentType {
+  BankStatements
+  Financial
+  Other
+}
+
+type Invitation {
+  accepted: Boolean!
+  acceptedAt: DateTime
+  createdAt: DateTime!
+  email: String!
+  expiresAt: DateTime!
+  id: ID!
+  invitedBy: ID
+  name: String!
+  role: UserRole!
+  updatedAt: DateTime!
+  userId: ID
+}
+
+input InviteMemberInput {
+  email: String!
+  name: String!
+  role: UserRole!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+type Mutation {
+  acceptInvitation(input: AcceptInvitationInput!): User!
+  changePassword(input: ChangePasswordInput!): Boolean!
+  createCase(input: CreateCaseInput!): Case!
+  createClient(input: CreateClientInput!): Client!
+  deleteCase(id: String!): Boolean!
+  deleteClient(id: String!): Boolean!
+  deleteDocument(id: String!): Boolean!
+  inviteMember(input: InviteMemberInput!): Invitation!
+  login(input: LoginInput!): AuthPayload!
+  updateCase(input: UpdateCaseInput!): Case!
+  updateClient(input: UpdateClientInput!): Client!
+  updateProfile(input: UpdateProfileInput!): User!
+  updateRolePermissions(input: UpdateRolePermissionsInput!): Role!
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+}
+
+type Query {
+  cases(after: String, first: Int! = 25, search: String, statuses: [CaseStatus!]): CaseConnection!
+  clients(after: String, first: Int! = 25, search: String, statuses: [ClientStatus!]): ClientConnection!
+  documents(
+    after: String
+    caseId: ID
+
+    """ISO date string filter for createdAt lower bound"""
+    createdFrom: String
+
+    """ISO date string filter for createdAt upper bound"""
+    createdTo: String
+    first: Int! = 25
+    search: String
+    type: DocumentType
+  ): DocumentConnection!
+  me: User!
+  node(id: ID!): Node
+  pendingInvitations: [Invitation!]!
+  roles: [Role!]!
+  users(after: String, first: Float! = 25, isActive: Boolean, search: String): UserConnection!
+}
+
+type Role {
+  createdAt: DateTime!
+  description: String
+  name: UserRole!
+  permissions: [String!]!
+  updatedAt: DateTime!
+}
+
+input UpdateCaseInput {
+  caseCode: String
+  clientId: String
+  clientName: String
+  documentIds: [ID!]
+  filingDate: String
+  id: ID!
+  jurisdiction: String
+  name: String
+  notes: String
+  opposingParty: String
+  status: CaseStatus
+}
+
+input UpdateClientInput {
+  address: String
+  email: String
+  id: ID!
+  name: String
+  phone: String
+  status: ClientStatus
+}
+
+input UpdateProfileInput {
+  avatarUrl: String
+  bio: String
+  email: String
+  firstName: String
+  jobTitle: String
+  lastName: String
+}
+
+input UpdateRolePermissionsInput {
+  permissions: [String!]!
+  roleName: UserRole!
+}
+
+type User implements Node {
+  avatarUrl: String
+  bio: String
+  createdAt: DateTime!
+  email: String!
+  firstName: String
+  id: ID!
+  isActive: Boolean!
+  jobTitle: String
+  lastName: String
+  permissions: [String!]!
+  role: UserRole!
+  roleDetails: Role
+  updatedAt: DateTime!
+}
+
+type UserConnection {
+  edges: [UserEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type UserEdge {
+  cursor: String!
+  node: User!
+}
+
+enum UserRole {
+  Admin
+  Analyst
+  Viewer
+}
