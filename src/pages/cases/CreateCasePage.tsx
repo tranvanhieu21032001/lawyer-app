@@ -11,6 +11,8 @@ import {
   DocumentType,
   type DocumentUploadResponse,
 } from "../../features/documents/types";
+import { Button } from "../../components/button/Button";
+import toast from "react-hot-toast";
 
 const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
@@ -25,7 +27,8 @@ export function CreateCasePage() {
   const [filingDate, setFilingDate] = useState(todayIsoDate());
   const [jurisdiction, setJurisdiction] = useState("");
   const [notes, setNotes] = useState("");
-  const [error, setError] = useState<string | null>(null);
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setSubmitting] = useState(false);
   const [uploadedDocuments, setUploadedDocuments] = useState<
     DocumentUploadResponse[]
@@ -57,27 +60,31 @@ export function CreateCasePage() {
     });
   };
 
-  const isDetailsValid = useMemo(() => {
-    return (
-      Boolean(name.trim()) &&
-      Boolean(clientName.trim()) &&
-      Boolean(opposingParty.trim()) &&
-      Boolean(filingDate.trim()) &&
-      Boolean(jurisdiction.trim())
-    );
-  }, [name, clientName, opposingParty, filingDate, jurisdiction]);
+  const validateFields = () => {
+    const newErrors: Record<string, string> = {};
+    if (!name.trim()) newErrors.name = "Case name is required.";
+    if (!number.trim()) newErrors.number = "Case number is required.";
+    if (!clientName.trim()) newErrors.clientName = "Client name is required.";
+    if (!opposingParty.trim())
+      newErrors.opposingParty = "Opposing party is required.";
+    if (!filingDate.trim()) newErrors.filingDate = "Filing date is required.";
+    if (!jurisdiction.trim())
+      newErrors.jurisdiction = "Jurisdiction is required.";
+    return newErrors;
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!isDetailsValid) {
-      setError("Please complete all required fields before saving.");
+    const newErrors = validateFields();
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       return;
     }
 
     try {
       setSubmitting(true);
-      setError(null);
+      setErrors({});
 
       await commitCreateCase(
         {
@@ -94,13 +101,14 @@ export function CreateCasePage() {
         ""
       );
 
+      toast.success("Case added successfully!");
       navigate("/cases", { replace: true });
     } catch (submissionError) {
       const message =
         submissionError instanceof Error
           ? submissionError.message
           : "Failed to create case.";
-      setError(message);
+      setErrors({ submit: message });
     } finally {
       setSubmitting(false);
     }
@@ -129,22 +137,20 @@ export function CreateCasePage() {
       <div className="flex space-x-4 border-b border-slate-200">
         <button
           onClick={() => setActiveTab("details")}
-          className={`px-4 py-2 text-sm font-medium ${
-            activeTab === "details"
-              ? "border-b-2 border-blue-600 bg-blue-50 text-blue-600"
-              : "text-slate-600 hover:bg-slate-50 hover:text-blue-600"
-          }`}
+          className={`px-4 py-2 text-sm font-medium ${activeTab === "details"
+            ? "border-b-2 border-blue-600 bg-blue-50 text-blue-600"
+            : "text-slate-600 hover:bg-slate-50 hover:text-blue-600"
+            }`}
           type="button"
         >
           Case Details
         </button>
         <button
           onClick={() => setActiveTab("upload")}
-          className={`px-4 py-2 text-sm font-medium ${
-            activeTab === "upload"
-              ? "border-b-2 border-blue-600 bg-blue-50 text-blue-600"
-              : "text-slate-600 hover:bg-slate-50 hover:text-blue-600"
-          }`}
+          className={`px-4 py-2 text-sm font-medium ${activeTab === "upload"
+            ? "border-b-2 border-blue-600 bg-blue-50 text-blue-600"
+            : "text-slate-600 hover:bg-slate-50 hover:text-blue-600"
+            }`}
           type="button"
         >
           Upload Documents
@@ -166,70 +172,132 @@ export function CreateCasePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* Case Name */}
             <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-              Case Name<span className="text-red-500">*</span>
+              <div>
+                Case Name<span className="ml-1 text-red-500">*</span>
+              </div>
               <input
-                className="rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className={`rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 ${errors.name
+                  ? "border-red-400 focus:ring-red-400"
+                  : "border-slate-300 focus:ring-blue-500"
+                  }`}
                 placeholder="e.g., Smith v. Smith"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
+              {errors.name && (
+                <p className="text-sm text-red-600 mt-1">{errors.name}</p>
+              )}
             </label>
 
+            {/* Case Number */}
             <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-              Case Number
+              <div>
+                Case Number<span className="ml-1 text-red-500">*</span>
+              </div>
               <input
-                className="rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                placeholder="Optional case number"
+                className={`rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 ${errors.number
+                    ? "border-red-400 focus:ring-red-400"
+                    : "border-slate-300 focus:ring-blue-500"
+                  }`}
+                placeholder="e.g., 2025-00123"
                 value={number}
                 onChange={(event) => setNumber(event.target.value)}
               />
+              {errors.number && (
+                <p className="text-sm text-red-600 mt-1">{errors.number}</p>
+              )}
             </label>
 
+
+            {/* Client Name */}
             <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-              Client Name<span className="text-red-500">*</span>
+              <div>
+                Client Name<span className="ml-1 text-red-500">*</span>
+              </div>
               <input
-                className="rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className={`rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 ${errors.clientName
+                  ? "border-red-400 focus:ring-red-400"
+                  : "border-slate-300 focus:ring-blue-500"
+                  }`}
                 placeholder="Full name of your client"
                 value={clientName}
                 onChange={(event) => setClientName(event.target.value)}
               />
+              {errors.clientName && (
+                <p className="text-sm text-red-600 mt-1">{errors.clientName}</p>
+              )}
             </label>
 
+            {/* Opposing Party */}
             <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-              Opposing Party<span className="text-red-500">*</span>
+              <div>
+                Opposing Party<span className="ml-1 text-red-500">*</span>
+              </div>
               <input
-                className="rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className={`rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 ${errors.opposingParty
+                  ? "border-red-400 focus:ring-red-400"
+                  : "border-slate-300 focus:ring-blue-500"
+                  }`}
                 placeholder="Full name of opposing party"
                 value={opposingParty}
                 onChange={(event) => setOpposingParty(event.target.value)}
               />
+              {errors.opposingParty && (
+                <p className="text-sm text-red-600 mt-1">
+                  {errors.opposingParty}
+                </p>
+              )}
             </label>
 
+            {/* Filing Date */}
             <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-              Filing Date<span className="text-red-500">*</span>
+              <div>
+                Filing Date<span className="ml-1 text-red-500">*</span>
+              </div>
               <input
                 type="date"
-                className="rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className={`rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 ${errors.filingDate
+                  ? "border-red-400 focus:ring-red-400"
+                  : "border-slate-300 focus:ring-blue-500"
+                  }`}
                 value={filingDate}
                 onChange={(event) => setFilingDate(event.target.value)}
               />
+              {errors.filingDate && (
+                <p className="text-sm text-red-600 mt-1">
+                  {errors.filingDate}
+                </p>
+              )}
             </label>
 
+            {/* Jurisdiction */}
             <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-              Jurisdiction<span className="text-red-500">*</span>
+              <div>
+                Jurisdiction<span className="ml-1 text-red-500">*</span>
+              </div>
               <input
-                className="rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className={`rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 ${errors.jurisdiction
+                  ? "border-red-400 focus:ring-red-400"
+                  : "border-slate-300 focus:ring-blue-500"
+                  }`}
                 placeholder="e.g., New York County Family Court"
                 value={jurisdiction}
                 onChange={(event) => setJurisdiction(event.target.value)}
               />
+              {errors.jurisdiction && (
+                <p className="text-sm text-red-600 mt-1">
+                  {errors.jurisdiction}
+                </p>
+              )}
             </label>
 
+            {/* Status */}
             <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
               Status
               <select
-                className="rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                 value={status}
                 onChange={(event) =>
                   setStatus(event.target.value as CaseStatusValue)
@@ -243,10 +311,11 @@ export function CreateCasePage() {
               </select>
             </label>
 
+            {/* Notes */}
             <label className="col-span-1 flex flex-col gap-1 text-sm font-medium text-slate-700 md:col-span-2">
               Case Notes
               <textarea
-                className="rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                 rows={4}
                 placeholder="Any additional notes or context about this case"
                 value={notes}
@@ -255,20 +324,15 @@ export function CreateCasePage() {
             </label>
           </div>
 
-          {error ? (
+          {errors.submit && (
             <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
-              {error}
+              {errors.submit}
             </p>
-          ) : null}
+          )}
 
           <div className="flex justify-end">
-            <button
-              className="flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
-              type="submit"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Saving…" : "Save and Continue"}
-            </button>
+            <Button type="submit"
+              disabled={isSubmitting} isLoading={isSubmitting}>Save and Continue</Button>
           </div>
         </form>
       ) : (

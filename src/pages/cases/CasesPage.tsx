@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useNavigate } from "react-router-dom";
-import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay";
+import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
 import { Button } from "../../components/button/Button";
 import { SelectFilter } from "../../components/select/SelectFilter";
 import { useAppSelector } from "../../app/hooks";
@@ -14,54 +14,14 @@ import {
 import type { CasesPageQuery } from "../../__generated__/CasesPageQuery.graphql";
 import type { CasesPage_cases$key } from "../../__generated__/CasesPage_cases.graphql";
 import type { CasesPagePaginationQuery } from "../../__generated__/CasesPagePaginationQuery.graphql";
+import {
+  CASES_PAGE_QUERY,
+  CASES_PAGE_FRAGMENT,
+} from "../../features/cases/queries/CasesPage.graphql";
 
 const CASE_FILTERS = ["All", "Active", "Flagged", "Completed"] as const;
 type CaseFilter = (typeof CASE_FILTERS)[number];
-
 const PAGE_SIZE = 25;
-
-const CASES_PAGE_QUERY = graphql`
-  query CasesPageQuery($first: Int!, $after: String, $search: String) {
-    ...CasesPage_cases @arguments(first: $first, after: $after, search: $search)
-  }
-`;
-
-const CASES_PAGE_FRAGMENT = graphql`
-  fragment CasesPage_cases on Query
-  @argumentDefinitions(
-    first: { type: "Int!" }
-    after: { type: "String" }
-    search: { type: "String" }
-  )
-  @refetchable(queryName: "CasesPagePaginationQuery") {
-    cases(first: $first, after: $after, search: $search)
-      @connection(key: "CasesPage_cases", filters: ["search"]) {
-      totalCount
-      edges {
-        cursor
-        node {
-          id
-          name
-          client {
-            id
-            name
-          }
-          opposingParty
-          filingDate
-          status
-          createdAt
-          updatedAt
-        }
-      }
-      pageInfo {
-        hasNextPage
-        hasPreviousPage
-        startCursor
-        endCursor
-      }
-    }
-  }
-`;
 
 export function CasesPage() {
   const navigate = useNavigate();
@@ -69,6 +29,7 @@ export function CasesPage() {
   const [filter, setFilter] = useState<CaseFilter>("All");
   const [search, setSearch] = useState("");
   const [isPending, startTransition] = useTransition();
+
 
   useEffect(() => {
     if (!accessToken) {
@@ -86,6 +47,7 @@ export function CasesPage() {
     { fetchPolicy: "store-and-network" }
   );
 
+  // pagination + fragment
   const { data, loadNext, hasNext, isLoadingNext, refetch } =
     usePaginationFragment<CasesPagePaginationQuery, CasesPage_cases$key>(
       CASES_PAGE_FRAGMENT,
@@ -181,24 +143,16 @@ export function CasesPage() {
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                  Case
-                </th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                  Client
-                </th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Case</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Client</th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">
                   Opposing party
                 </th>
                 <th className="px-4 py-3 font-semibold whitespace-nowrap">
                   Filing date
                 </th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                  Status
-                </th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">
-                  Actions
-                </th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Status</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -232,7 +186,7 @@ export function CasesPage() {
                         {item.name}
                       </button>
                       <p className="text-xs text-slate-500">
-                        Case Number: {item.number ?? "Unassigned"}
+                        Case Number: {item.caseCode ?? "Unassigned"}
                       </p>
                     </td>
                     <td className="px-4 py-3 text-slate-600 whitespace-nowrap">

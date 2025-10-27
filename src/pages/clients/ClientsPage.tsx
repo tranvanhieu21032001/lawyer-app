@@ -1,60 +1,27 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useNavigate } from "react-router-dom";
-import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay";
+import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
 import { SelectFilter } from "../../components/select/SelectFilter";
 import { AddClientModal } from "../../components/modals/AddClientModal";
 import { statusColors, type ClientStatus } from "../../constants/common";
 import { useAppSelector } from "../../app/hooks";
 import { selectAccessToken } from "../../features/auth/authSelectors";
 import { commitCreateClient } from "../../features/clients/mutations/createClientMutation";
+import { commitUpdateClient } from "../../features/clients/mutations/updateClientMutation";
 import type { ClientsPageQuery } from "../../__generated__/ClientsPageQuery.graphql";
 import type { ClientsPage_clients$key } from "../../__generated__/ClientsPage_clients.graphql";
 import type { ClientsPagePaginationQuery } from "../../__generated__/ClientsPagePaginationQuery.graphql";
+import {
+  CLIENTS_PAGE_QUERY,
+  CLIENTS_PAGE_FRAGMENT,
+} from "../../features/clients/queries/ClientsPage.graphql";
+import { ActionsMenu } from "../../components/actions-menu/ActionsMenu";
+import { DetailDrawer } from "../../components/drawers/DetailDrawer";
+import toast from "react-hot-toast";
 
 const CLIENT_FILTERS = ["All", "Active", "Completed", "Pending"] as const;
 type ClientFilter = (typeof CLIENT_FILTERS)[number];
-
 const PAGE_SIZE = 25;
-
-const CLIENTS_PAGE_QUERY = graphql`
-  query ClientsPageQuery($first: Int!, $after: String, $search: String) {
-    ...ClientsPage_clients
-      @arguments(first: $first, after: $after, search: $search)
-  }
-`;
-
-const CLIENTS_PAGE_FRAGMENT = graphql`
-  fragment ClientsPage_clients on Query
-  @argumentDefinitions(
-    first: { type: "Int!" }
-    after: { type: "String" }
-    search: { type: "String" }
-  )
-  @refetchable(queryName: "ClientsPagePaginationQuery") {
-    clients(first: $first, after: $after, search: $search)
-      @connection(key: "ClientsPage_clients", filters: ["search"]) {
-      totalCount
-      edges {
-        cursor
-        node {
-          id
-          name
-          email
-          phone
-          address
-          status
-          updatedAt
-        }
-      }
-      pageInfo {
-        hasNextPage
-        hasPreviousPage
-        startCursor
-        endCursor
-      }
-    }
-  }
-`;
 
 const formatDateTime = (input?: string | null) => {
   if (!input) return "—";
@@ -72,6 +39,11 @@ export function ClientsPage() {
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [clientToEdit, setClientToEdit] = useState<any>(null);
+
+
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<any>(null);
 
   useEffect(() => {
     if (!accessToken) {
@@ -111,7 +83,6 @@ export function ClientsPage() {
   );
 
   const totalCount = connection?.totalCount ?? 0;
-  const pageInfo = connection?.pageInfo;
 
   const filteredClients = useMemo(
     () =>
@@ -156,7 +127,9 @@ export function ClientsPage() {
         },
         search
       );
+      toast.success("Client added successfully!");
     } catch (error) {
+      toast.error("Failed to add client.");
       if (
         error instanceof Error &&
         error.message.toLowerCase().includes("unauthorized")
@@ -168,18 +141,63 @@ export function ClientsPage() {
     }
   };
 
+  const handleUpdateClient = async (input: {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+}) => {
+  if (!clientToEdit?.id) return;
+
+  try {
+    await commitUpdateClient(
+      {
+        id: clientToEdit.id,
+        name: input.name.trim(),
+        email: input.email.trim(),
+        phone: input.phone.trim() || undefined,
+        address: input.address.trim() || undefined,
+      },
+      search
+    );
+    toast.success("Client updated successfully!");
+  } catch (error) {
+    toast.error("Failed to update client.");
+    if (
+      error instanceof Error &&
+      error.message.toLowerCase().includes("unauthorized")
+    ) {
+      navigate("/login", { replace: true });
+      return;
+    }
+    throw error;
+  }
+};
+
+
+  const handleViewProfile = (client: any) => {
+    setSelectedClient(client);
+    setDrawerOpen(true);
+  };
+
+  const handleCloseDrawer = () => {
+    setDrawerOpen(false);
+    setSelectedClient(null);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <header className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Clients</h2>
-          <p className="text-sm text-slate-500">
-            View and manage all your clients
-          </p>
+          <p className="text-sm text-slate-500">View and manage all your clients</p>
         </div>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setClientToEdit(null);
+            setIsModalOpen(true);
+          }}
           className="bg-black text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-slate-800 transition"
         >
           + Add Client
@@ -220,11 +238,11 @@ export function ClientsPage() {
       </div>
 
       {/* Clients Table */}
-      <div className="overflow-x-auto w-full rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+      <div className="w-full rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="min-w-full divide-y divide-slate-200 text-sm rounded-2xl">
+          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 rounded-tl-2xl rounded-tr-2xl">
             <tr>
-              <th className="px-4 py-3 font-semibold whitespace-nowrap">
+              <th className="px-4 py-3 font-semibold whitespace-nowrap rounded-tl-2xl">
                 Client
               </th>
               <th className="px-4 py-3 font-semibold whitespace-nowrap">
@@ -300,7 +318,31 @@ export function ClientsPage() {
                     {formatDateTime(client.updatedAt)}
                   </td>
                   <td className="px-4 py-3 text-blue-600 font-medium cursor-pointer whitespace-nowrap">
-                    View Profile
+                    <ActionsMenu
+                      actions={[
+                        {
+                          label: "View Profile",
+                          onClick: () => handleViewProfile(client),
+                        },
+                        {
+                          label: "Edit Client",
+                          onClick: () => {
+                            setClientToEdit({
+                              id: client.id,
+                              name: client.name,
+                              email: client.email || "",
+                              phone: client.phone || "",
+                              address: client.address || "",
+                            });
+                            setIsModalOpen(true);
+                          },
+                        },
+                        {
+                          label: "Delete",
+                          onClick: () => console.log("Delete", client.id),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))
@@ -325,12 +367,50 @@ export function ClientsPage() {
         </div>
       </div>
 
-      {/* Modal */}
+      {/* Add Client Modal */}
       <AddClientModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onAdd={handleAddClient}
+        onUpdate={handleUpdateClient} 
+        clientToEdit={clientToEdit}
       />
+
+      {/* Detail Drawer */}
+      <DetailDrawer
+        open={isDrawerOpen}
+        onClose={handleCloseDrawer}
+        title="Client Detail"
+      >
+        {selectedClient && (
+          <div className="space-y-3 text-sm text-slate-700">
+            <div>
+              <p className="font-medium text-slate-900">Client Name</p>
+              <p>{selectedClient.name || "—"}</p>
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">Email</p>
+              <p>{selectedClient.email || "—"}</p>
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">Phone</p>
+              <p>{selectedClient.phone || "—"}</p>
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">Address</p>
+              <p>{selectedClient.address || "—"}</p>
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">Status</p>
+              <p>{selectedClient.status}</p>
+            </div>
+            <div>
+              <p className="font-medium text-slate-900">Updated At</p>
+              <p>{formatDateTime(selectedClient.updatedAt)}</p>
+            </div>
+          </div>
+        )}
+      </DetailDrawer>
     </div>
   );
 }

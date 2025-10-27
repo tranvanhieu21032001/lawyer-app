@@ -52,8 +52,8 @@ export function Button({
           <ReactSVG
             src={icLoading}
             beforeInjection={(svg) => {
-              svg.setAttribute('width', '15px');
-              svg.setAttribute('height', '15px');
+              svg.setAttribute('width', '13px');
+              svg.setAttribute('height', '13px');
             }}
             className="animate-spin"
           />

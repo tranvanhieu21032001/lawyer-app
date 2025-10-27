@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ProfileInformation } from "../../components/setting/ProfileInformation";
 import { NotificationSettings } from "../../components/setting/NotificationSettings";
 import { SecuritySettings } from "../../components/setting/SecuritySettings";
@@ -6,7 +7,13 @@ import { TeamManagement } from "../../components/setting/TeamManagement";
 import { SystemSettings } from "../../components/setting/SystemSettings";
 
 export function SettingsPage() {
-  const [activeTab, setActiveTab] = useState("profile");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = searchParams.get("section") || "profile";
+
+
+  const handleTabChange = (id: string) => {
+    setSearchParams({ section: id });
+  };
 
   const tabs = [
     { id: "profile", label: "Profile" },
@@ -17,31 +24,27 @@ export function SettingsPage() {
   ];
 
   const renderContent = () => {
-    switch (activeTab) {
+    switch (section) {
       case "profile":
-        return (
-          <ProfileInformation/>
-        );
+        return <ProfileInformation />;
       case "notifications":
-        return (
-          <NotificationSettings/>
-        );
+        return <NotificationSettings />;
       case "security":
-        return (
-          <SecuritySettings/>
-        );
+        return <SecuritySettings />;
       case "team":
-        return (
-          <TeamManagement/>
-        );
+        return <TeamManagement />;
       case "system":
-        return (
-         <SystemSettings/>
-        );
+        return <SystemSettings />;
       default:
-        return null;
+        return <ProfileInformation />; // fallback
     }
   };
+
+  useEffect(() => {
+    if (!searchParams.get("section")) {
+      setSearchParams({ section: "profile" });
+    }
+  }, [searchParams, setSearchParams]);
 
   return (
     <div className="space-y-8">
@@ -61,9 +64,9 @@ export function SettingsPage() {
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
               className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-all ${
-                activeTab === tab.id
+                section === tab.id
                   ? "bg-blue-50 border-b-2 border-blue-500 text-blue-600"
                   : "text-slate-500 hover:text-slate-700"
               }`}

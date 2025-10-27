@@ -9,6 +9,7 @@ const CREATE_CASE_MUTATION = graphql`
     createCase(input: $input) {
       id
       name
+      caseCode
       client {
         id
         name

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<758d3af812bb193cf3c2e50a048cdd16>>
+ * @generated SignedSource<<8d7835ac53efa5b1496ca9a2b8f4c5aa>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -27,6 +27,7 @@ export type createCaseMutation$variables = {
 };
 export type createCaseMutation$data = {
   readonly createCase: {
+    readonly caseCode: string;
     readonly client: {
       readonly id: string;
       readonly name: string;
@@ -84,6 +85,13 @@ v3 = [
     "selections": [
       (v1/*: any*/),
       (v2/*: any*/),
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "caseCode",
+        "storageKey": null
+      },
       {
         "alias": null,
         "args": null,
@@ -154,16 +162,16 @@ return {
     "selections": (v3/*: any*/)
   },
   "params": {
-    "cacheID": "4dca2f8fcab7d773d42560916e5107c7",
+    "cacheID": "7325093d88d0d32478fd0a26c3b7d8cc",
     "id": null,
     "metadata": {},
     "name": "createCaseMutation",
     "operationKind": "mutation",
-    "text": "mutation createCaseMutation(\n  $input: CreateCaseInput!\n) {\n  createCase(input: $input) {\n    id\n    name\n    client {\n      id\n      name\n    }\n    opposingParty\n    filingDate\n    status\n    createdAt\n    updatedAt\n  }\n}\n"
+    "text": "mutation createCaseMutation(\n  $input: CreateCaseInput!\n) {\n  createCase(input: $input) {\n    id\n    name\n    caseCode\n    client {\n      id\n      name\n    }\n    opposingParty\n    filingDate\n    status\n    createdAt\n    updatedAt\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "8efd4cf47c5c596c2516c5396ea94194";
+(node as any).hash = "b9de01c42b4c603a143323821bb31140";
 
 export default node;

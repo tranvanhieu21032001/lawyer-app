@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { commitChangePassword } from "../../features/users/mutations/changePasswordMutation";
+import icEye from "../../assets/icons/common/eyes.svg";
+import { ReactSVG } from "react-svg";
+import { validatePassword } from "../../utils/validators";
+import { Button } from "../button/Button";
 
 type FeedbackState =
   | { type: "success"; message: string }
@@ -12,49 +16,58 @@ export function SecuritySettings() {
     new: "",
     confirm: "",
   });
+  const [errors, setErrors] = useState({
+    current: "",
+    new: "",
+    confirm: "",
+  });
   const [is2FAEnabled, setIs2FAEnabled] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<FeedbackState>(null);
+  const [showPassword, setShowPassword] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     setPasswords((previous) => ({ ...previous, [name]: value }));
+    setErrors((previous) => ({ ...previous, [name]: "" }));
   };
 
   const handlePasswordSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (isChangingPassword) return;
 
-    if (isChangingPassword) {
+    // --- Validate ---
+    const currentError = validatePassword(passwords.current, true, "Current password");
+    const newError = validatePassword(passwords.new, true, "New password");
+    let confirmError = "";
+
+    if (!passwords.confirm.trim()) {
+      confirmError = "Confirm password is required.";
+    } else if (passwords.confirm.trim() !== passwords.new.trim()) {
+      confirmError = "Passwords do not match.";
+    }
+
+    if (currentError || newError || confirmError) {
+      setErrors({
+        current: currentError || "",
+        new: newError || "",
+        confirm: confirmError || "",
+      });
       return;
     }
 
     setPasswordFeedback(null);
 
-    if (passwords.new !== passwords.confirm) {
-      setPasswordFeedback({
-        type: "error",
-        message: "New password and confirmation do not match.",
-      });
-      return;
-    }
-
-    const current = passwords.current.trim();
-    const next = passwords.new.trim();
-
-    if (!current || !next) {
-      setPasswordFeedback({
-        type: "error",
-        message: "Current and new password are required.",
-      });
-      return;
-    }
-
     try {
       setIsChangingPassword(true);
 
       const success = await commitChangePassword({
-        currentPassword: current,
-        newPassword: next,
+        currentPassword: passwords.current.trim(),
+        newPassword: passwords.new.trim(),
       });
 
       if (!success) {
@@ -66,6 +79,7 @@ export function SecuritySettings() {
         message: "Password updated successfully.",
       });
       setPasswords({ current: "", new: "", confirm: "" });
+      setErrors({ current: "", new: "", confirm: "" });
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Failed to update password.";
@@ -79,7 +93,7 @@ export function SecuritySettings() {
   };
 
   const handle2FAToggle = () => {
-    setIs2FAEnabled((previous) => !previous);
+    setIs2FAEnabled((prev) => !prev);
     alert(!is2FAEnabled ? "2FA enabled!" : "2FA disabled");
   };
 
@@ -103,47 +117,126 @@ export function SecuritySettings() {
       <section>
         <h3 className="font-semibold text-slate-800 mb-4">Password</h3>
         <form onSubmit={handlePasswordSubmit} className="space-y-4">
+          {/* Current Password */}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Current Password
+              Current Password<span className="ml-1 text-red-500">*</span>
             </label>
-            <input
-              type="password"
-              name="current"
-              value={passwords.current}
-              onChange={handleChange}
-              className="w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type={showPassword.current ? "text" : "password"}
+                name="current"
+                value={passwords.current}
+                onChange={handleChange}
+                className={`w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none ${
+                  errors.current ? "border-red-400 focus:ring-red-400" : ""
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setShowPassword((prev) => ({
+                    ...prev,
+                    current: !prev.current,
+                  }))
+                }
+                className="absolute right-2 top-2 text-slate-500"
+              >
+                <ReactSVG
+                  src={icEye}
+                  className={`h-5 w-5 ${
+                    showPassword.current ? "text-blue-500 opacity-100"
+                    : "text-slate-500 opacity-60"
+                  }`}
+                />
+              </button>
+            </div>
+            {errors.current && (
+              <p className="text-sm text-red-600 mt-1">{errors.current}</p>
+            )}
           </div>
 
+          {/* New + Confirm Password */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                New Password
+                New Password<span className="ml-1 text-red-500">*</span>
               </label>
-              <input
-                type="password"
-                name="new"
-                value={passwords.new}
-                onChange={handleChange}
-                className="w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword.new ? "text" : "password"}
+                  name="new"
+                  value={passwords.new}
+                  onChange={handleChange}
+                  className={`w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none ${
+                    errors.new ? "border-red-400 focus:ring-red-400" : ""
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPassword((prev) => ({
+                      ...prev,
+                      new: !prev.new,
+                    }))
+                  }
+                  className="absolute right-2 top-2 text-slate-500"
+                >
+                  <ReactSVG
+                    src={icEye}
+                    className={`h-5 w-5 ${
+                      showPassword.new ? "text-blue-500 opacity-100"
+                    : "text-slate-500 opacity-60"
+                    }`}
+                  />
+                </button>
+              </div>
+              {errors.new && (
+                <p className="text-sm text-red-600 mt-1">{errors.new}</p>
+              )}
             </div>
+
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                Confirm New Password
+                Confirm New Password<span className="ml-1 text-red-500">*</span>
               </label>
-              <input
-                type="password"
-                name="confirm"
-                value={passwords.confirm}
-                onChange={handleChange}
-                className="w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword.confirm ? "text" : "password"}
+                  name="confirm"
+                  value={passwords.confirm}
+                  onChange={handleChange}
+                  className={`w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none ${
+                    errors.confirm ? "border-red-400 focus:ring-red-400" : ""
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPassword((prev) => ({
+                      ...prev,
+                      confirm: !prev.confirm,
+                    }))
+                  }
+                  className="absolute right-2 top-2 text-slate-500"
+                >
+                  <ReactSVG
+                    src={icEye}
+                    className={`h-5 w-5 ${
+                      showPassword.confirm ? "text-blue-500 opacity-100"
+                    : "text-slate-500 opacity-60"
+                    }`}
+                  />
+                </button>
+              </div>
+              {errors.confirm && (
+                <p className="text-sm text-red-600 mt-1">{errors.confirm}</p>
+              )}
             </div>
           </div>
 
-          {passwordFeedback ? (
+          {/* Feedback */}
+          {passwordFeedback && (
             <p
               className={`rounded-md border px-3 py-2 text-sm ${
                 passwordFeedback.type === "success"
@@ -153,21 +246,15 @@ export function SecuritySettings() {
             >
               {passwordFeedback.message}
             </p>
-          ) : null}
+          )}
 
-          <button
-            type="submit"
-            className="flex items-center gap-2 px-4 py-2 border rounded-md text-sm font-medium hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-70"
-            disabled={isChangingPassword}
-          >
-            {isChangingPassword ? "Updating…" : "Change Password"}
-          </button>
+          <Button type="submit" disabled={isChangingPassword} isLoading={isChangingPassword}>Change Password</Button>
         </form>
       </section>
 
       <hr />
 
-      {/* Two-Factor Authentication */}
+      {/* 2FA Section */}
       <section>
         <h3 className="font-semibold text-slate-800 mb-2">
           Two-Factor Authentication

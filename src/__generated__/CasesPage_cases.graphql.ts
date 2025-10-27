@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<728ef763adc7ca8dc5e65aa95b80a366>>
+ * @generated SignedSource<<67f73dc316addb19574772e5bd47c01b>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -16,6 +16,7 @@ export type CasesPage_cases$data = {
     readonly edges: ReadonlyArray<{
       readonly cursor: string;
       readonly node: {
+        readonly caseCode: string;
         readonly client: {
           readonly id: string;
           readonly name: string;
@@ -156,6 +157,13 @@ return {
                 {
                   "alias": null,
                   "args": null,
+                  "kind": "ScalarField",
+                  "name": "caseCode",
+                  "storageKey": null
+                },
+                {
+                  "alias": null,
+                  "args": null,
                   "concreteType": "Client",
                   "kind": "LinkedField",
                   "name": "client",
@@ -262,6 +270,6 @@ return {
 };
 })();
 
-(node as any).hash = "248936e5e88bea787a3632629e760678";
+(node as any).hash = "583f326585b734a91a62b4f3ec49b00f";
 
 export default node;

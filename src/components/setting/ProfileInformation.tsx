@@ -5,6 +5,8 @@ import { commitUpdateProfile } from "../../features/users/mutations/updateProfil
 import { uploadAvatar } from "../../features/documents/api/uploadAvatar";
 import { useAppSelector } from "../../app/hooks";
 import { selectAccessToken } from "../../features/auth/authSelectors";
+import { Button } from "../button/Button";
+import { validateEmail } from "../../utils/validators";
 
 const PROFILE_INFORMATION_QUERY = graphql`
   query ProfileInformationQuery {
@@ -55,6 +57,7 @@ export function ProfileInformation() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -71,40 +74,36 @@ export function ProfileInformation() {
     });
   }, [user]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
     const { name, value } = e.target;
     setForm({ ...form, [name]: value });
+
+    if (name === "email") {
+      const msg = validateEmail(value, true);
+      setEmailError(msg);
+    }
   };
 
   const handleAvatarButtonClick = () => {
-    if (isUploadingAvatar) {
-      return;
-    }
-    fileInputRef.current?.click();
+    if (!isUploadingAvatar) fileInputRef.current?.click();
   };
 
-  const handleAvatarFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
+    if (!file) return;
 
     setIsUploadingAvatar(true);
     setFeedback(null);
 
     try {
-      const { url } = await uploadAvatar({
-        file,
-        accessToken,
-      });
+      const { url } = await uploadAvatar({ file, accessToken });
+      const updated = await commitUpdateProfile({ avatarUrl: url });
 
-      const updated = await commitUpdateProfile({
-        avatarUrl: url,
-      });
-
-      if (!updated) {
-        throw new Error("No user returned from updateProfile");
-      }
+      if (!updated) throw new Error("No user returned from updateProfile");
 
       setForm({
         firstName: updated.firstName ?? "",
@@ -114,18 +113,14 @@ export function ProfileInformation() {
         bio: updated.bio ?? "",
         avatarUrl: updated.avatarUrl ?? url ?? "",
       });
-      setFeedback({
-        type: "success",
-        message: "Avatar updated successfully.",
-      });
+      setFeedback({ type: "success", message: "Avatar updated successfully." });
     } catch (error) {
       console.error("Failed to upload avatar", error);
       const message =
-        error instanceof Error ? error.message : "Could not upload avatar right now.";
-      setFeedback({
-        type: "error",
-        message,
-      });
+        error instanceof Error
+          ? error.message
+          : "Could not upload avatar right now.";
+      setFeedback({ type: "error", message });
     } finally {
       setIsUploadingAvatar(false);
       event.target.value = "";
@@ -134,7 +129,13 @@ export function ProfileInformation() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSaving) {
+    if (isSaving) return;
+
+    const emailMsg = validateEmail(form.email, true);
+    setEmailError(emailMsg);
+
+    if (emailMsg) {
+      setFeedback({ type: "error", message: emailMsg });
       return;
     }
 
@@ -142,28 +143,16 @@ export function ProfileInformation() {
     setFeedback(null);
 
     try {
-      const email = form.email.trim();
-
-      if (!email) {
-        setFeedback({
-          type: "error",
-          message: "Email is required.",
-        });
-        return;
-      }
-
       const updated = await commitUpdateProfile({
         firstName: form.firstName.trim() || null,
         lastName: form.lastName.trim() || null,
-        email,
+        email: form.email.trim(),
         jobTitle: form.jobTitle.trim() || null,
         bio: form.bio.trim() || null,
         avatarUrl: form.avatarUrl || null,
       });
 
-      if (!updated) {
-        throw new Error("No user returned from updateProfile");
-      }
+      if (!updated) throw new Error("No user returned from updateProfile");
 
       setForm({
         firstName: updated.firstName ?? "",
@@ -173,10 +162,7 @@ export function ProfileInformation() {
         bio: updated.bio ?? "",
         avatarUrl: updated.avatarUrl ?? "",
       });
-      setFeedback({
-        type: "success",
-        message: "Profile updated successfully.",
-      });
+      setFeedback({ type: "success", message: "Profile updated successfully." });
     } catch (error) {
       console.error("Failed to update profile", error);
       setFeedback({
@@ -283,8 +269,13 @@ export function ProfileInformation() {
               name="email"
               value={form.email}
               onChange={handleChange}
-              className="w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none"
+              className={`w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 focus:outline-none ${
+                emailError ? "ring-red-400 focus:ring-red-400" : ""
+              }`}
             />
+            {emailError && (
+              <p className="text-sm text-red-600 mt-1">{emailError}</p>
+            )}
           </div>
 
           <div>
@@ -331,13 +322,15 @@ export function ProfileInformation() {
       )}
 
       <div className="flex justify-end mt-8">
-        <button
+        <Button
           type="submit"
-          className="flex items-center gap-2 px-4 py-2 bg-black text-white rounded-md text-sm font-medium hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-70"
+          variant="primary"
+          isLoading={isSaving}
+          className="px-6"
           disabled={isSaving}
         >
-          {isSaving ? "Saving..." : "Save Changes"}
-        </button>
+          Save Changes
+        </Button>
       </div>
     </form>
   );

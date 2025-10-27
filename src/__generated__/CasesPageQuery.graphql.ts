@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<4943926653c15bce42b6e39b3dbd6b1c>>
+ * @generated SignedSource<<331826098c7910397f3ff715ca26e2f4>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -143,6 +143,13 @@ return {
                   {
                     "alias": null,
                     "args": null,
+                    "kind": "ScalarField",
+                    "name": "caseCode",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
                     "concreteType": "Client",
                     "kind": "LinkedField",
                     "name": "client",
@@ -257,12 +264,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "a47d7f34c12cef6a53d289b8f5cf30cc",
+    "cacheID": "d3ac2712641a75744c6e3688b7e6f49a",
     "id": null,
     "metadata": {},
     "name": "CasesPageQuery",
     "operationKind": "query",
-    "text": "query CasesPageQuery(\n  $first: Int!\n  $after: String\n  $search: String\n) {\n  ...CasesPage_cases_1Ozsmw\n}\n\nfragment CasesPage_cases_1Ozsmw on Query {\n  cases(first: $first, after: $after, search: $search) {\n    totalCount\n    edges {\n      cursor\n      node {\n        id\n        name\n        client {\n          id\n          name\n        }\n        opposingParty\n        filingDate\n        status\n        createdAt\n        updatedAt\n        __typename\n      }\n    }\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      startCursor\n      endCursor\n    }\n  }\n}\n"
+    "text": "query CasesPageQuery(\n  $first: Int!\n  $after: String\n  $search: String\n) {\n  ...CasesPage_cases_1Ozsmw\n}\n\nfragment CasesPage_cases_1Ozsmw on Query {\n  cases(first: $first, after: $after, search: $search) {\n    totalCount\n    edges {\n      cursor\n      node {\n        id\n        name\n        caseCode\n        client {\n          id\n          name\n        }\n        opposingParty\n        filingDate\n        status\n        createdAt\n        updatedAt\n        __typename\n      }\n    }\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      startCursor\n      endCursor\n    }\n  }\n}\n"
   }
 };
 })();

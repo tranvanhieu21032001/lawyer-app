@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fe89ad699c5fe2b29f9ffbc856881c24>>
+ * @generated SignedSource<<8bf05738943f58696b613faa412ca511>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -137,6 +137,13 @@ return {
                   {
                     "alias": null,
                     "args": null,
+                    "kind": "ScalarField",
+                    "name": "caseCode",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
                     "concreteType": "Client",
                     "kind": "LinkedField",
                     "name": "client",
@@ -251,16 +258,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "11d131e1245f8be10bc49ca251ba66d5",
+    "cacheID": "8509b9adbe900d6b319b2a8df0cb3a8c",
     "id": null,
     "metadata": {},
     "name": "CasesPagePaginationQuery",
     "operationKind": "query",
-    "text": "query CasesPagePaginationQuery(\n  $after: String\n  $first: Int!\n  $search: String\n) {\n  ...CasesPage_cases_1Ozsmw\n}\n\nfragment CasesPage_cases_1Ozsmw on Query {\n  cases(first: $first, after: $after, search: $search) {\n    totalCount\n    edges {\n      cursor\n      node {\n        id\n        name\n        client {\n          id\n          name\n        }\n        opposingParty\n        filingDate\n        status\n        createdAt\n        updatedAt\n        __typename\n      }\n    }\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      startCursor\n      endCursor\n    }\n  }\n}\n"
+    "text": "query CasesPagePaginationQuery(\n  $after: String\n  $first: Int!\n  $search: String\n) {\n  ...CasesPage_cases_1Ozsmw\n}\n\nfragment CasesPage_cases_1Ozsmw on Query {\n  cases(first: $first, after: $after, search: $search) {\n    totalCount\n    edges {\n      cursor\n      node {\n        id\n        name\n        caseCode\n        client {\n          id\n          name\n        }\n        opposingParty\n        filingDate\n        status\n        createdAt\n        updatedAt\n        __typename\n      }\n    }\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      startCursor\n      endCursor\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "248936e5e88bea787a3632629e760678";
+(node as any).hash = "583f326585b734a91a62b4f3ec49b00f";
 
 export default node;
